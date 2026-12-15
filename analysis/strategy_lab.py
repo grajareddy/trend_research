@@ -6,6 +6,8 @@ Honest-testing rules used here
   * Positional trades: signal at the daily close, entry/exit at the NEXT day's 9:15 open.
   * Stops are hard (intrabar). If a 15-min candle touches both stop and target, the STOP is assumed first.
   * Results are in NIFTY index points, before brokerage/slippage (use --cost to subtract pts per round trip).
+  * Daily bars and their indicators use the official daily file (nifty_daily_ohlc.csv); intraday
+    candles, entries and stops use the 15-min file.
 
 Usage
   python analysis/strategy_lab.py                       # train 2017-2022, test 2023-latest
@@ -14,10 +16,12 @@ Usage
 import argparse, itertools, os
 import numpy as np
 import pandas as pd
+from official_ohlc import DAILY, read_ohlc   # analysis/ is on sys.path when any analysis script runs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--csv15', default=os.path.join(ROOT, 'nifty_data', 'nifty_15m_ohlc.csv'))
+ap.add_argument('--daily', default=DAILY, help='official daily OHLC file')
 ap.add_argument('--fut', default=os.path.join(ROOT, 'nifty_data', 'nifty_daily_fut_indicators.csv'))
 ap.add_argument('--train-start', default='2017-01-01')
 ap.add_argument('--train-end', default='2022-12-31')
@@ -39,6 +43,9 @@ dl = sorted(DAYS)
 
 daily = pd.DataFrame({'open': [DAYS[d][0, 0] for d in dl], 'high': [DAYS[d][:, 1].max() for d in dl],
                       'low': [DAYS[d][:, 2].min() for d in dl], 'close': [DAYS[d][-1, 3] for d in dl]}, index=dl)
+OFF = read_ohlc(A.daily)                                         # official daily bars win where present
+_od = [d for d in dl if d in OFF]
+daily.loc[_od, ['open', 'high', 'low', 'close']] = [OFF[d] for d in _od]
 c = daily['close']
 for n in (5, 10, 20, 50, 200):
     daily[f'sma{n}'] = c.rolling(n).mean()

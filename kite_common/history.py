@@ -17,6 +17,8 @@ MAX_DAYS_BY_INTERVAL = {
     "60minute": 399,
     "day": 1999,
 }
+# `week` requests: whole weeks only (285 x 7), under Kite's 2000-day limit
+WEEK_CHUNK_DAYS = 1995
 MIN_REQUEST_GAP_SECONDS = 0.4  # Kite allows 3 req/sec; this gives 2.5
 MAX_RETRIES = 5
 
@@ -80,6 +82,48 @@ def fetch_chunked(
   if df.empty:
     return df
   df["date"] = pd.to_datetime(df["date"])
+  return (
+      df.drop_duplicates(subset=["date"], keep="last")
+      .sort_values("date")
+      .reset_index(drop=True)
+  )
+
+
+def fetch_weekly(
+    client: KiteConnect, token: int, start_dt: datetime, end_dt: datetime
+) -> pd.DataFrame:
+  """Fetches Kite's own `week` candles as calendar weeks (Monday to Sunday).
+
+  Kite groups `week` candles in 7-day steps counted from `from_date`, so every
+  request starts on a Monday. A request may span at most 2000 days. Kite has
+  no month interval. While the market is open, Kite returns the current day as
+  an extra row stamped with its intraday time; that row is dropped, so the
+  current week covers completed sessions only.
+  """
+  cursor = (start_dt - timedelta(days=start_dt.weekday())).replace(
+      hour=0, minute=0, second=0, microsecond=0, tzinfo=None
+  )
+  rows = []
+  while cursor <= end_dt:
+    chunk_end = min(
+        end_dt, cursor + timedelta(days=WEEK_CHUNK_DAYS) - timedelta(seconds=1)
+    )
+    rows.extend(
+        _fetch_with_retry(
+            client,
+            instrument_token=token,
+            from_date=cursor,
+            to_date=chunk_end,
+            interval="week",
+        )
+    )
+    cursor += timedelta(days=WEEK_CHUNK_DAYS)
+
+  df = pd.DataFrame(rows)
+  if df.empty:
+    return df
+  df["date"] = pd.to_datetime(df["date"])
+  df = df[df["date"].dt.hour == 0]  # drop today's intraday-stamped row
   return (
       df.drop_duplicates(subset=["date"], keep="last")
       .sort_values("date")

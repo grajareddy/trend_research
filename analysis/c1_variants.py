@@ -8,13 +8,16 @@ Usage:
   python analysis/c1_variants.py --start 2026-03-01 --end 2026-12-31
 """
 import argparse, csv, collections, os
+from official_ohlc import DAILY, read_ohlc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--csv', default=os.path.join(ROOT, 'nifty_data', 'nifty_15m_ohlc.csv'))
 ap.add_argument('--start', required=True, help='first day to test, YYYY-MM-DD')
 ap.add_argument('--end', default='9999-12-31', help='last day to test, YYYY-MM-DD (default: latest)')
+ap.add_argument('--daily', default=DAILY, help='official daily OHLC file (previous close / PDH / PDL)')
 a = ap.parse_args()
+OFF = read_ohlc(a.daily)
 
 D = collections.OrderedDict()
 for r in csv.DictReader(open(a.csv)):
@@ -28,8 +31,9 @@ def contexts():
         if day < a.start or day > a.end or i == 0 or len(D[day]) < 25:
             continue
         c, p = D[day], D[days[i - 1]]
-        yield dict(c=c, c1h=c[0]['h'], c1l=c[0]['l'], pdh=max(x['h'] for x in p),
-                   pdl=min(x['l'] for x in p), pc=p[-1]['c'])
+        pdh, pdl, pc = max(x['h'] for x in p), min(x['l'] for x in p), p[-1]['c']
+        if days[i - 1] in OFF: _, pdh, pdl, pc = OFF[days[i - 1]]   # official previous-day bar
+        yield dict(c=c, c1h=c[0]['h'], c1l=c[0]['l'], pdh=pdh, pdl=pdl, pc=pc)
 
 
 def first_sig(x):

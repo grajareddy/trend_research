@@ -6,20 +6,24 @@ Rules (from prompt.md):
   stop    = a later candle CLOSES beyond the opposite C1 level -> exit at that close
   exit    = 3:30 close (#25) otherwise
   success = trade P&L > 0
+Previous close / PDH / PDL come from the official daily file (nifty_daily_ohlc.csv) when it has the day.
 
 Usage:
   python analysis/c1_backtest.py --start 2026-03-01 --end 2026-12-31
 Writes backtest_rows.csv, stats.md, daylog.md into --out (default nifty_data/backtest/<start>_<end>).
 """
 import argparse, csv, collections, os, statistics as st
+from official_ohlc import DAILY, read_ohlc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--csv', default=os.path.join(ROOT, 'nifty_data', 'nifty_15m_ohlc.csv'))
+ap.add_argument('--daily', default=DAILY, help='official daily OHLC file (previous close / PDH / PDL)')
 ap.add_argument('--start', required=True, help='first day to test, YYYY-MM-DD')
 ap.add_argument('--end', default='9999-12-31', help='last day to test, YYYY-MM-DD (default: latest)')
 ap.add_argument('--out', help='output folder')
 a = ap.parse_args()
+OFF = read_ohlc(a.daily)
 src, start, end = a.csv, a.start, a.end
 outdir = a.out or os.path.join(ROOT, 'nifty_data', 'backtest', f"{start}_{end if end != '9999-12-31' else 'latest'}")
 os.makedirs(outdir, exist_ok=True)
@@ -37,6 +41,7 @@ for i, day in enumerate(days):
         skipped.append((day, len(c)))
         continue
     pc = p[-1]['c']; pdh = max(x['h'] for x in p); pdl = min(x['l'] for x in p)
+    if days[i - 1] in OFF: _, pdh, pdl, pc = OFF[days[i - 1]]      # official previous-day bar
     plch, plcl = p[-1]['h'], p[-1]['l']
     O, H, L, C = c[0]['o'], max(x['h'] for x in c), min(x['l'] for x in c), c[-1]['c']
     c1h, c1l = c[0]['h'], c[0]['l']
@@ -46,7 +51,8 @@ for i, day in enumerate(days):
     elif gp > 0.2: gtype = 'Gap-up'
     elif gp < -0.2: gtype = 'Gap-down'
     else: gtype = 'Flat'
-    rec = dict(date=day, O=O, H=H, L=L, C=C, pc=pc, gap=gap, gtype=gtype, c1h=c1h, c1l=c1l,
+    lO, lH, lL, lC = OFF.get(day, (O, H, L, C))  # log columns: official day bar; C stays the tradeable 3:30 close
+    rec = dict(date=day, O=lO, H=lH, L=lL, C=lC, pc=pc, gap=gap, gtype=gtype, c1h=c1h, c1l=c1l,
                c1r=c1h - c1l, pdh=pdh, pdl=pdl, plch=plch, plcl=plcl)
     sig = None
     for k in range(1, 25):

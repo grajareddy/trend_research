@@ -9,6 +9,10 @@ DATA_DIR = Path("nifty_data")
 RAW_DIR = DATA_DIR / "futures_raw"
 FRONT_PATH = DATA_DIR / "futures_front_15m.parquet"
 SPOT_15M_PATH = DATA_DIR / "nifty_15m_ohlc.csv"
+SPOT_DAILY_PATH = DATA_DIR / "nifty_daily_ohlc.csv"
+SPOT_WEEKLY_PATH = DATA_DIR / "nifty_weekly_ohlc.csv"
+SPOT_MONTHLY_PATH = DATA_DIR / "nifty_monthly_ohlc.csv"
+SPOT_WEEKLY_KITE_PATH = DATA_DIR / "nifty_weekly_ohlc_kite.csv"
 DAILY_INDICATORS_PATH = DATA_DIR / "nifty_daily_fut_indicators.csv"
 
 

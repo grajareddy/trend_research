@@ -16,6 +16,9 @@ redirect URL to `http://127.0.0.1:8000`.
 3. `python historical_15min_candle.py` – syncs 15m NIFTY futures to `nifty_data/futures_raw/` and `nifty_data/futures_front_15m.parquet`.
 4. `python export_nifty_analysis.py` – writes:
    - `nifty_data/nifty_15m_ohlc.csv` (spot 15m OHLC)
+   - `nifty_data/nifty_daily_ohlc.csv` (spot daily OHLC from Kite's `day` candles; a run during market hours stores today's partial candle, which the next run overwrites)
+   - `nifty_data/nifty_weekly_ohlc.csv`, `nifty_data/nifty_monthly_ohlc.csv` (resampled from the daily file; columns `date` = first session, `end` = last session so far, `days`, OHLC)
+   - `nifty_data/nifty_weekly_ohlc_kite.csv` (Kite's own `week` candles, dated Monday, for cross-checking. They match the resampled weeks exactly; the only difference is that Kite leaves today's in-progress session out of the current week. Kite has no `month` interval, so there is no Kite monthly file.)
    - `nifty_data/nifty_daily_fut_indicators.csv` (daily continuous futures + indicators)
 
 Historical data requires the paid Connect plan. Runs are incremental.
@@ -149,10 +152,16 @@ Execution assumptions:
 
 `analysis/next_day_plan.py` reads the latest data and prints the plan for the next session:
 
-- the previous day's levels and indicators
+- the previous day's levels and indicators (official daily bar), plus previous / current week and month
+- support and resistance: horizontal zones where at least 2 references meet (monthly, weekly, daily and
+  15-min swing highs/lows, previous day / week / month high-low-close, round numbers, SMAs), scored by
+  how many references meet there and how often daily and weekly bars turned there
 - whether P1 or P2 fires, or is already holding a position
 - the gap-fade (I1) price thresholds
-- the C1 breakout rules
+- the C1 breakout rules from `prompt.md` section 3 (CONFIRM, RESIST., SUPPORT, TRAP, RANGE DAY)
+
+If the 15-min file already holds part of the next session, the plan uses its 1st candle and reports the
+I1 / C1 status of the candles after it, so `--c1` is not needed.
 
 ```powershell
 # Evening / before 9:15: plan from the latest close

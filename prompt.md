@@ -9,11 +9,11 @@
 
 | # | Time | # | Time | # | Time | # | Time | # | Time |
 |---|---|---|---|---|---|---|---|---|---|
-| **1** | 09:15–09:30 | 6 | 10:30–10:45 | 11 | 11:45–12:00 | 16 | 13:00–13:15 | 21 | 14:15–14:30 |
-| **2** | 09:30–09:45 | 7 | 10:45–11:00 | 12 | 12:00–12:15 | 17 | 13:15–13:30 | 22 | 14:30–14:45 |
-| **3** | 09:45–10:00 | 8 | 11:00–11:15 | 13 | 12:15–12:30 | 18 | 13:30–13:45 | 23 | 14:45–15:00 |
-| 4 | 10:00–10:15 | 9 | 11:15–11:30 | 14 | 12:30–12:45 | 19 | 13:45–14:00 | 24 | 15:00–15:15 |
-| 5 | 10:15–10:30 | 10 | 11:30–11:45 | 15 | 12:45–13:00 | 20 | 14:00–14:15 | 25 | 15:15–15:30 |
+| **1** | 09:15–09:30 | **6** | 10:30–10:45 | **11** | 11:45–12:00 | **16** | 13:00–13:15 | **21** | 14:15–14:30 |
+| **2** | 09:30–09:45 | **7** | 10:45–11:00 | **12** | 12:00–12:15 | **17** | 13:15–13:30 | **22** | 14:30–14:45 |
+| **3** | 09:45–10:00 | **8** | 11:00–11:15 | **13** | 12:15–12:30 | **18** | 13:30–13:45 | **23** | 14:45–15:00 |
+| **4** | 10:00–10:15 | **9** | 11:15–11:30 | **14** | 12:30–12:45 | **19** | 13:45–14:00 | **24** | 15:00–15:15 |
+| **5** | 10:15–10:30 | **10** | 11:30–11:45 | **15** | 12:45–13:00 | **20** | 14:00–14:15 | **25** | 15:15–15:30 |
 
 ## 2. Notation
 
@@ -31,9 +31,11 @@
 UPTREND   : a candle CLOSES above C1H                        -> go LONG
 DOWNTREND : a candle CLOSES below C1L                        -> go SHORT
 TRAP      : only a WICK goes past C1H/C1L, close back inside -> ignore / fade it
-CONFIRM   : a later candle breaks PLC-H/PDH (long) or PLC-L/PDL (short)
-RESIST.   : C1H (or a 2nd-candle high) near PDH or a round number (26000) -> short-side resistance
+CONFIRM   : a later candle closes above PLC-H/PDH (long) or below PLC-L/PDL (short)
+RESIST.   : C1H (or a 2nd-candle high) near PDH or a round number (Ex: 26000 or 25000) -> short-side resistance
+SUPPORT   : C1L (or a 2nd-candle low) near PDL or a round number (Ex: 26000 or 25000) -> long-side support
 RANGE DAY : both C1H and C1L get a close beyond them           -> book profits quickly
+If the C1
 ```
 
 ---

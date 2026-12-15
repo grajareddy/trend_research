@@ -2,3 +2,4 @@ kiteconnect
 python-dotenv 
 pandas 
 pyarrow
+nsepython

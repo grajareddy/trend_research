@@ -18,6 +18,9 @@ Strategies (defaults chosen on 2017-2022 data, then checked on 2023-2026 unseen 
   I0-SCALP       intraday        : C1 break in SMA20/50 trend at #2, target 0.15 x C1 range, hard stop opposite
                                    C1. Shown as a WARNING: ~85% win rate but loses money.
 
+Daily bars (close, high, low, and the SMA / RSI / ATR / %b built on them) come from the official
+daily file nifty_daily_ohlc.csv; intraday candles, entries and stops come from the 15-min file.
+
 Assumptions: signals use only data known at the time; stops are hard (intrabar), and if a 15-min candle
 touches both stop and target the stop is assumed first; positional entries/exits happen at the next
 9:15 open (a gap through the stop exits at that open). Results in NIFTY index points, before costs
@@ -29,15 +32,19 @@ Usage
 """
 import argparse
 import os
+import sys
 
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from official_ohlc import DAILY, read_ohlc  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 # ---------------------------------------------------------------- data
-def load(csv15):
+def load(csv15, csv_daily=DAILY):
     m = pd.read_csv(csv15)
     m['day'] = m['date'].str[:10]
     days = {d: g[['open', 'high', 'low', 'close']].to_numpy() for d, g in m.groupby('day', sort=True)}
@@ -45,6 +52,9 @@ def load(csv15):
     dl = sorted(days)
     dy = pd.DataFrame({'open': [days[d][0, 0] for d in dl], 'high': [days[d][:, 1].max() for d in dl],
                        'low': [days[d][:, 2].min() for d in dl], 'close': [days[d][-1, 3] for d in dl]}, index=dl)
+    off = read_ohlc(csv_daily)                                        # official daily bars win where present
+    od = [d for d in dl if d in off]
+    dy.loc[od, ['open', 'high', 'low', 'close']] = [off[d] for d in od]
     c = dy['close']
     for n in (5, 20, 50, 200):
         dy[f'sma{n}'] = c.rolling(n).mean()
@@ -199,6 +209,7 @@ def md_table(rows, first_col):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--csv', default=os.path.join(ROOT, 'nifty_data', 'nifty_15m_ohlc.csv'))
+    ap.add_argument('--daily', default=DAILY, help='official daily OHLC file')
     ap.add_argument('--start', default='2017-01-01')
     ap.add_argument('--end', default='2099-12-31')
     ap.add_argument('--only', nargs='*', choices=list(STRATEGIES), help='run only these strategy codes')
@@ -208,7 +219,7 @@ def main():
     out = a.out or os.path.join(ROOT, 'nifty_data', 'strategies', f"{a.start}_{'latest' if a.end >= '2099' else a.end}")
     os.makedirs(out, exist_ok=True)
 
-    D = load(a.csv)
+    D = load(a.csv, a.daily)
     summary, yearly, md = {}, {}, [f"# Strategy backtest {a.start} .. {a.end} (cost {a.cost} pts/trade)\n"]
     for code in (a.only or STRATEGIES):
         name, fn = STRATEGIES[code]
